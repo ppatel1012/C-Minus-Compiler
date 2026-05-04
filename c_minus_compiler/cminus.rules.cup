@@ -1,0 +1,149 @@
+/* cminus.rules.cup - Grammar rules only */
+import java_cup.runtime.*;
+
+/* Terminals (same as above) */
+terminal IF, ELSE, WHILE, RETURN;
+terminal INT, VOID;
+terminal PLUS, MINUS, TIMES, OVER;
+terminal LT, GT, LTEQ, GTEQ, EQEQ, NOTEQ;
+terminal AND, OR, NOT;
+terminal ASSIGN;
+terminal LPAREN, RPAREN, LBRACE, RBRACE, LBRACK, RBRACK;
+terminal SEMI, COMMA;
+terminal String ID, NUM;
+terminal ERROR;
+
+/* Non-terminals */
+non terminal program;
+non terminal declaration_list, declaration;
+non terminal var_declaration, fun_declaration;
+non terminal type_specifier;
+non terminal params, param_list, param;
+non terminal compound_stmt;
+non terminal local_declarations;
+non terminal statement_list, statement;
+non terminal expression_stmt, selection_stmt, iteration_stmt, return_stmt;
+non terminal expression, var, simple_expression;
+non terminal additive_expression, term, factor, call;
+non terminal args, arg_list;
+
+/* Precedence */
+precedence left OR;
+precedence left AND;
+precedence nonassoc LT, GT, LTEQ, GTEQ, EQEQ, NOTEQ;
+precedence left PLUS, MINUS;
+precedence left TIMES, OVER;
+precedence right UMINUS;
+
+start with program;
+
+program ::= declaration_list ;
+
+declaration_list ::= declaration_list declaration
+                   | declaration
+                   ;
+
+declaration ::= var_declaration
+              | fun_declaration
+              ;
+
+var_declaration ::= type_specifier ID SEMI
+                  | type_specifier ID LBRACK NUM RBRACK SEMI
+                  ;
+
+type_specifier ::= INT
+                 | VOID
+                 ;
+
+fun_declaration ::= type_specifier ID LPAREN params RPAREN compound_stmt
+                  ;
+
+params ::= param_list
+         | VOID
+         ;
+
+param_list ::= param_list COMMA param
+             | param
+             ;
+
+param ::= type_specifier ID
+        | type_specifier ID LBRACK RBRACK
+        ;
+
+compound_stmt ::= LBRACE local_declarations statement_list RBRACE
+                ;
+
+local_declarations ::= local_declarations var_declaration
+                     | 
+                     ;
+
+statement_list ::= statement_list statement
+                 | 
+                 ;
+
+statement ::= expression_stmt
+            | compound_stmt
+            | selection_stmt
+            | iteration_stmt
+            | return_stmt
+            ;
+
+expression_stmt ::= expression SEMI
+                  | SEMI
+                  ;
+
+selection_stmt ::= IF LPAREN expression RPAREN statement
+                 | IF LPAREN expression RPAREN statement ELSE statement
+                 ;
+
+iteration_stmt ::= WHILE LPAREN expression RPAREN statement
+                 ;
+
+return_stmt ::= RETURN expression SEMI
+              | RETURN SEMI
+              ;
+
+expression ::= var ASSIGN expression
+             | simple_expression
+             ;
+
+var ::= ID
+      | ID LBRACK expression RBRACK
+      ;
+
+simple_expression ::= additive_expression
+                    | additive_expression LT additive_expression
+                    | additive_expression GT additive_expression
+                    | additive_expression LTEQ additive_expression
+                    | additive_expression GTEQ additive_expression
+                    | additive_expression EQEQ additive_expression
+                    | additive_expression NOTEQ additive_expression
+                    ;
+
+additive_expression ::= additive_expression PLUS term
+                      | additive_expression MINUS term
+                      | term
+                      ;
+
+term ::= term TIMES factor
+       | term OVER factor
+       | factor
+       ;
+
+factor ::= LPAREN expression RPAREN
+         | var
+         | call
+         | NUM
+         | MINUS factor %prec UMINUS
+         ;
+
+call ::= ID LPAREN args RPAREN
+       ;
+
+args ::= arg_list
+       | 
+       ;
+
+arg_list ::= arg_list COMMA expression
+           | expression
+           ;

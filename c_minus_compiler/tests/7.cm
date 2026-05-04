@@ -1,0 +1,13 @@
+/* This program tests 
+- missing ; 
+- incorrectly assigning 5 to noSemi */
+int noValue;
+
+int main(void) {
+    {
+        int noSemi
+        noSemi = 5;
+    }           
+
+    5 = noSemi;      
+}

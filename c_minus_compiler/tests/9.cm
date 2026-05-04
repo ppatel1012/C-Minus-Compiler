@@ -1,0 +1,66 @@
+/* 9.cm - Comprehensive semantic error test
+
+   1. Type mismatches:
+      - Using bool in arithmetic expression (line 30)
+      - Using bool as array index (lines 37, 59)
+      - Passing bool to int function parameter (line 45)
+      - Using void function in expression (line 60)
+      - Logical && operator with int operand (line 62)
+   
+   2. Undefined identifiers:
+      - Undeclared variable 'x' (line 38)
+      - Undeclared function 'undefinedFunc' (line 49)
+   
+   3. Function call errors:
+      - Too many arguments to calculate() (line 46)
+      - Too few arguments to calculate() (line 47)
+      - Assigning void function result to int (line 48)
+   
+   4. Assignment errors:
+      - Assigning to entire array (line 58)
+      - Void function in expression (line 60)
+   
+   5. Return statement errors:
+      - Returning value from void function main (line 65)
+*/
+
+int calculate(int x, int y) {
+    bool flag;
+    flag = true;
+    return x + y * flag;  /* Error 1: Bool in arithmetic */
+}
+
+void process(void) {
+    int data[5];
+    bool flag;
+    flag = true;
+    data[flag] = 0;      /*Error 2: Bool as array index */
+    x = 10;               /*Error 3: Undefined variable */
+}
+
+void testCalls(void) {
+    int result;
+    bool flag;
+    flag = true;
+    result = calculate(5, flag);    /* Error 4: Bool to int param */
+    result = calculate(5, 10, 15);  /* Error 5: Too many args */
+    result = calculate(5);           /* Error 6: Too few args */
+    result = testCalls();            /* Error 7: Assign void to int */
+    result = undefinedFunc();        /* Error 8: Undefined function */
+}
+
+void main(void) {
+    int arr[5];
+    int i;
+    bool flag;
+    flag = true;
+    
+    arr = i;              /* Error 9: Cannot assign to array */
+    arr[flag] = 10;       /* Error 10: Bool as array index */
+    i = process() + 5;    /* Error 11: Void in expression */
+    
+    if (i && true)        /* Error 12: && with int */
+        i = 20;
+    
+    return i;             /*Error 13: Void returns value */
+}

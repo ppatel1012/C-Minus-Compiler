@@ -1,0 +1,39 @@
+# A parser implementation for the C minus programming language using JFlex and CUP..
+
+Programmed by Fatima, Mone and Pooja
+
+
+## Acknowledgement: 
+  Used C1-Package as a starting point for checkpoint 1. This program builds upon the C1-Package, specifically using the ShowTreeVisitor.java, Main.java, Makefile and Absyn Folder. 
+
+### Building
+  To build the parser, type ```make``` in the current directory, which will 
+generate an executable program called "CM.class".
+
+### Testing
+  To test source code like "1.cm" with AST (Abstract Syntax Tree) saved into a new file "1.ast" and SYM (Symbol Table) saved into a new file "1.sym" and TM code saved into "1.tm":
+
+    "java -cp /usr/share/java/cup.jar:. CM -a -s -c tests/1.cm" 
+  To print without AST:
+    
+    "java -cp /usr/share/java/cup.jar:. CM -s -c tests/1.cm"
+  To print without SYM:
+    
+    "java -cp /usr/share/java/cup.jar:. CM -a -c tests/1.cm"
+  To print without either AST or SYM:
+    
+    "java -cp /usr/share/java/cup.jar:. CM -c tests/1.cm"
+  To print without either AST or SYM or TM:
+    
+    "java -cp /usr/share/java/cup.jar:. CM tests/1.cm"
+    
+
+  To clean directory of generated files:
+    ```make clean```
+
+
+  To rebuild the parser, type ```make clean``` and type ```make``` again.
+
+
+
+

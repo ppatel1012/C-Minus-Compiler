@@ -1,0 +1,32 @@
+/* 8.cm - Tests for type mismatch errors
+   3 Errors:
+   1. Assigning int to bool variable
+   2. Using bool in arithmetic expression
+   3. Returning int from void function */
+
+int foo(void) {
+    return 5;
+}
+
+void bar(void) {
+    int x;
+    x = 5;
+    return; 
+}
+
+void testTypeErrors(void) {
+    bool b;
+    int i;
+    int result;
+    
+    b = 10;  /*Error 1: Cannot assign int to bool */
+    
+    i = 5;
+    result = i + true;  /*Error 2: Cannot use bool in arithmetic */
+    
+    return 5;  /*Error 3: Cannot return value from void function */
+}
+
+int validFunction(void) {
+    return 5;  
+}

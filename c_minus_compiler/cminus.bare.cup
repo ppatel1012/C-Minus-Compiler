@@ -1,0 +1,20 @@
+import java_cup.runtime.*;
+
+/* Terminals */
+terminal IF, ELSE, WHILE, RETURN;
+terminal INT, VOID;
+terminal PLUS, MINUS, TIMES, OVER;
+terminal LT, GT, LTEQ, GTEQ, EQEQ, NOTEQ;
+terminal AND, OR, NOT;
+terminal ASSIGN;
+terminal LPAREN, RPAREN, LBRACE, RBRACE, LBRACK, RBRACK;
+terminal SEMI, COMMA;
+terminal String ID, NUM;
+terminal ERROR;
+
+/* Non-terminals (minimal for testing) */
+non terminal program;
+
+start with program;
+
+program ::= ;

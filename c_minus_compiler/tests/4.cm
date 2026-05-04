@@ -1,0 +1,41 @@
+/* 4.cm - Tests for array indexing and function call errors
+   3 Errors:
+   1. Using non-int as array index
+   2. Function call with wrong number of arguments
+   3. Using void function in expression */
+
+int add(int a, int b) {
+    return a + b;
+}
+
+void doNothing(void) {
+    return;
+}
+
+int getValue(void) {
+    return 42;
+}
+
+void main(void) {
+    int arr[10];
+    int i;
+    bool flag;
+    int result;
+    
+    flag = true;
+    
+    /*Error 1: Array index must be int */
+    arr[flag] = 5;  /* Using bool as index */
+    
+    /*Error 2: Wrong number of arguments */
+    result = add(5);  /* add expects 2 args, only 1 provided */
+    
+    /*Error 3: Using void function in expression */
+    result = doNothing() + 10;  /* void function used in expression */
+
+    i = 3;
+    arr[i] = getValue(); 
+    arr[i] = add(i, 5);  
+    
+    return;
+}

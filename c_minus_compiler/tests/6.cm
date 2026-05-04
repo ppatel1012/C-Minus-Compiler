@@ -1,0 +1,11 @@
+/* this tests 
+- missing semicolon
+- missing ')' on if */
+int x 
+
+int main (void) {
+  if (x < 2
+  {
+    return 0;
+  }
+}

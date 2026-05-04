@@ -1,0 +1,12 @@
+/* This tests  
+- declaring and initializing a variable on the same line
+- lexical error for unknown symbol '!' */
+void main(void) {
+  int x = 4;
+  ! 
+
+  x = input();
+  while (x > 1) {
+    x = x - 1;
+  } 
+}

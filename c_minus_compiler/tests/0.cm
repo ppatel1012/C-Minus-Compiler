@@ -1,0 +1,38 @@
+
+/* 0.cm - Comprehensive semantic error test
+
+   1. function - foo return mismatch (void but returning)
+   
+   2. function - empty return mismatch (non-void must return)
+   
+   3. function - a return mismatch (non-void must return)
+   
+   4. array index is void not int
+   
+   5. int array set to bool
+
+   6. calling function foo with too many parameters
+
+   7. adding bool arithmetic
+*/
+
+void foo() {
+    int a;
+    int b;
+    return 2;
+}
+
+int empty() {
+
+}
+
+int a () {
+    int a[5];
+
+    a[foo()] = 5;
+    a[0] = 1 + true;
+    foo(1, true, false);
+    a[1] = false;
+
+
+}

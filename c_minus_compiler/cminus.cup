@@ -1,0 +1,552 @@
+/*
+  Created by: POOJA
+  File Name: cminus.cup
+*/
+   
+  /*
+  File Name: cminus.cup
+*/
+   
+import java_cup.runtime.*;
+import absyn.*;
+
+parser code {:
+    public static boolean syntaxErrorOccurred = false;
+    public void report_error(String message, Object info) {
+        syntaxErrorOccurred = true;
+        StringBuffer m = new StringBuffer("Error");
+        if (info instanceof java_cup.runtime.Symbol) {
+            java_cup.runtime.Symbol s = ((java_cup.runtime.Symbol) info);
+            if (s.left >= 0) {                
+                m.append(" in line "+(s.left+1));   
+                if (s.right >= 0)                    
+                    m.append(", column "+(s.right+1));
+            }
+        }
+        m.append(" : "+message);
+        System.err.println(m);
+    }
+
+    public int getLine(Object info) {
+        if (info instanceof java_cup.runtime.Symbol) {
+            return ((java_cup.runtime.Symbol) info).left + 1;
+        }
+        return 0;
+    }
+    
+    public int getColumn(Object info) {
+        if (info instanceof java_cup.runtime.Symbol) {
+            return ((java_cup.runtime.Symbol) info).right + 1;
+        }
+        return 0;
+    }
+   
+    public void report_fatal_error(String message, Object info) {
+        report_error(message, info);
+    }
+
+    public static boolean valid = true;
+:};
+   
+/* Terminals */
+terminal IF, ELSE, WHILE, RETURN, ERROR;
+terminal INT, VOID, BOOL;
+terminal PLUS, MINUS, TIMES, OVER;
+terminal LT, GT, LTEQ, GTEQ, EQEQ, NOTEQ;
+terminal AND, OR, NOT;
+terminal TRUE, FALSE;
+terminal ASSIGN;
+terminal LPAREN, RPAREN;
+terminal LBRACE, RBRACE;
+terminal LBRACK, RBRACK;
+terminal SEMI, COMMA;
+terminal String ID, NUM;
+//terminal ERROR;
+
+/* Non-terminals */
+nonterminal Program program;
+nonterminal DeclList declaration_list;
+nonterminal Decl declaration, fun_declaration, fun_prototype;
+nonterminal VarDecl var_declaration;
+nonterminal TypeSpec type_specifier;
+nonterminal ParamList params, param_list;
+nonterminal Param param;
+nonterminal CompoundStmt compound_stmt;
+nonterminal LocalDeclList local_declarations;
+nonterminal StmtList statement_list;
+nonterminal Stmt stmt, expression_stmt, selection_stmt, iteration_stmt, return_stmt;
+nonterminal Exp exp, obool_exp, abool_exp, ubool_exp, simple_exp, additive_exp, term, signed_factor, factor;
+nonterminal VarExp var;
+nonterminal CallExp call;
+nonterminal ArgList args, arg_list;
+
+/* Precedence */
+// precedence left IF, RETURN, WHILE, SEMI, LPAREN, RPAREN, LBRACE, RBRACE, ID, NUM, TRUE, INT, BOOL, VOID;
+// precedence left ELSE;
+// precedence left OR;
+// precedence left AND;
+// precedence nonassoc LT, GT, LTEQ, GTEQ, EQEQ, NOTEQ;
+// precedence left PLUS, MINUS;
+// precedence left TIMES, OVER;
+// precedence right NOT;
+// precedence right ASSIGN;  
+
+precedence nonassoc AND, OR, LT, GT, LTEQ, GTEQ, NOTEQ, EQEQ;
+precedence left IF, RETURN, WHILE, LPAREN, RPAREN, LBRACE, RBRACE, ID, NUM, TRUE, FALSE, INT, BOOL, VOID;
+precedence left PLUS, MINUS, TIMES, OVER, ELSE, SEMI, ID;
+precedence right ASSIGN;
+
+/* Grammar */
+start with program;
+
+program ::= declaration_list:dl
+            {: RESULT = new Program(dl); :}
+          // | declaration_list:dl error:e RBRACE
+          //   {:
+          //      parser.report_error("Extra closing brace at line " + 
+          //                          parser.getLine(e) + " ignored", e);
+          //      RESULT = new Program(dl);
+          //   :}
+          ;
+// program ::= declaration_list:dl
+//             {: RESULT = new Program(dl); :}
+//           ;
+
+declaration_list ::= declaration_list:d declaration:decl
+                     {: 
+                        DeclList t = d;
+                        while(t.tail != null) t = t.tail;
+                        t.tail = new DeclList(decl, null);
+                        RESULT = d;
+                     :}
+                   | declaration:decl
+                     {: RESULT = new DeclList(decl, null); :}
+                  //  | declaration_list:d error:e RBRACE
+                  //    {:
+                  //       parser.report_error("Extra closing brace at line " + 
+                  //                           parser.getLine(e) + " after declaration", e);
+                  //       RESULT = d;
+                  //    :}
+                  //  | error:e RBRACE
+                  //    {:
+                  //       parser.report_error("Stray closing brace at line " + 
+                  //                           parser.getLine(e), e);
+                  //       RESULT = new DeclList(null, null);
+                  //    :}
+                   ;
+
+declaration ::= var_declaration:v
+             {: RESULT = v; :}
+           | fun_declaration:f
+             {: RESULT = f; :}
+           | fun_prototype:p
+             {: RESULT = p; :}
+           ;
+
+
+var_declaration ::= type_specifier:ts ID:i SEMI
+                    {: RESULT = new VarDecl(ileft, iright, ts, i, 0); :}
+                 | type_specifier:ts ID:i LBRACK NUM:n RBRACK SEMI
+                    {: RESULT = new VarDecl(ileft, iright, ts, i, Integer.parseInt(n)); :}
+                 | type_specifier:ts ID:i LBRACK error:e RBRACK SEMI
+                    {: 
+                       parser.report_error("Invalid array size", e);
+                       RESULT = new VarDecl(ileft, iright, ts, i, 0);
+                    :}
+                 | type_specifier:t ID:i LBRACK NUM:n error:e SEMI
+                    {: 
+                      parser.report_error("Missing ']' in array declaration", e);
+                      RESULT = new VarDecl(ileft, iright, t, i, Integer.parseInt(n));
+                    :}
+                 | type_specifier:ts ID:i error:e SEMI  //Consumes up to SEMI
+                    {: 
+                       parser.report_error("Invalid declaration syntax before semicolon", e);
+                       RESULT = new VarDecl(ileft, iright, ts, i, 0);
+                    :}
+                 | type_specifier:ts error:e SEMI  //Missing ID case
+                    {: 
+                       parser.report_error("Invalid variable name", e);
+                       // Use error token's position since we have no ID
+                       RESULT = new VarDecl(eleft, eright, ts, "error", 0);
+                    :}
+                 | type_specifier:ts ID:i error:e  //Missing semicolon at EOF
+                    {: 
+                       parser.report_error("Missing semicolon at end of declaration", e);
+                       RESULT = new VarDecl(ileft, iright, ts, i, 0);
+                    :}
+                 ;
+
+
+
+type_specifier ::= INT
+                 {: RESULT = new TypeSpec(TypeSpec.INT); :}
+               | BOOL
+                 {: RESULT = new TypeSpec(TypeSpec.BOOL); :}
+               | VOID
+                 {: RESULT = new TypeSpec(TypeSpec.VOID); :}
+               ;
+
+
+fun_declaration ::= type_specifier:t ID:i LPAREN params:p RPAREN compound_stmt:c
+                 {: RESULT = new FunDecl(ileft, iright, t, i, p, c); :}
+                  | error:e ID:i LPAREN params:p RPAREN compound_stmt:c
+                    {: 
+                       parser.report_error("Missing return type for function "+i+", assuming int", e);
+                       TypeSpec defaultType = new TypeSpec(TypeSpec.INT);
+                       RESULT = new FunDecl(ileft, iright, defaultType, i, p, c);
+                    :}
+                   | type_specifier:t ID:i LPAREN params:p RPAREN error statement_list:ss RBRACE
+                  {: 
+                    parser.report_error("Missing opening brace", null);
+                    RESULT = new FunDecl(ileft, iright, t, i, p, new CompoundStmt(null, ss));
+                  :}
+                  | type_specifier:t ID:i LPAREN params:p RPAREN local_declarations:ld statement_list:ss RBRACE
+                    {: 
+                       parser.report_error("Missing opening brace for function " + i, null);
+                       CompoundStmt compoundStmt = new CompoundStmt(ld, ss);
+                       RESULT = new FunDecl(ileft, iright, t, i, p, compoundStmt);
+                    :}
+                 | type_specifier:t ID:i LPAREN params:p RPAREN error
+                  {: 
+                    parser.report_error("Missing function body", null);
+                    RESULT = new FunDecl(ileft, iright, t, i, p, null);
+                  :}
+               ;
+
+
+fun_prototype ::= type_specifier:t ID:i LPAREN params:p RPAREN SEMI
+                 {: RESULT = new FunProto(t, i, p); :}
+               ;
+
+params ::= param_list:p
+           {: RESULT = p; :}
+         | VOID
+           {: RESULT = null; :}
+         |
+           {: RESULT = null; :}
+          | ID:i type_specifier:t
+          {: 
+            parser.report_error("Invalid parameter syntax (type should come first)", null);
+            Param param = new Param(t, i, false);
+            // Return a ParamList containing this single parameter
+            RESULT = new ParamList(param, null);
+         //   RESULT = new Param(t, i, false);
+          :}
+         ;
+
+//error recovery added
+param_list ::= param_list:p COMMA param:param
+                 {:
+                    ParamList t = p;
+                    while(t.tail != null)
+                      t = t.tail;
+                    t.tail = new ParamList(param, null);
+                    RESULT = p;
+                 :}
+              | param:param
+                 {: RESULT = new ParamList(param, null); :}
+              | error:e RPAREN
+                 {:
+                    parser.report_error("Invalid parameter list", e);
+                    RESULT = null;
+                 :}
+              ;
+
+param ::= type_specifier:t ID:i
+                 {: RESULT = new Param(t, i, false); :}
+               | type_specifier:t ID:i LBRACK RBRACK
+                 {: RESULT = new Param(t, i, true); :}
+               ;
+
+compound_stmt ::= LBRACE local_declarations:ld statement_list:ss RBRACE
+                  {: RESULT = new CompoundStmt(ld, ss); :}
+                | LBRACE error:e RBRACE
+                  {:
+                     parser.report_error("Invalid block contents", e);
+                     RESULT = new CompoundStmt(null, null);
+                  :}
+                ;
+
+local_declarations ::= local_declarations:ld var_declaration:v
+                 {:
+                    LocalDeclList t = ld;
+                    while(t.tail != null)
+                      t = t.tail;
+                    t.tail = new LocalDeclList(v, null);
+                    RESULT = ld;
+                 :}
+               |
+                 {: RESULT = new LocalDeclList(null, null); :}  //Empty list, not null
+               ;
+
+
+stmt ::= expression_stmt:es
+                 {: RESULT = es; :}
+               | compound_stmt:cs
+                 {: RESULT = cs; :}
+               | selection_stmt:ss
+                 {: RESULT = ss; :}
+               | iteration_stmt:is
+                 {: RESULT = is; :}
+               | return_stmt:rs
+                 {: RESULT = rs; :}
+               ;
+
+expression_stmt ::= exp:e SEMI
+                    {: RESULT = e; :}
+                  | exp:e error
+                    {: 
+                       parser.report_error("Missing semicolon after expression", null);
+                       RESULT = e;  //Keep the expression
+                    :}
+                  | SEMI
+                    {: RESULT = null; :}
+                  | error:e SEMI
+                    {:
+                       parser.report_error("Invalid expression before semicolon", e);
+                       RESULT = null;  //Skip just this statement
+                    :}
+                  //remove
+                  ;
+
+//error recovery added
+statement_list ::= statement_list:sl stmt:s
+                   {:
+                      StmtList t = sl;
+                      while(t.tail != null) t = t.tail;
+                      if (s != null) {
+                         t.tail = new StmtList(s, null);
+                      }
+                      RESULT = sl;
+                   :}
+                 | stmt:s
+                   {: 
+                      RESULT = (s != null) ? new StmtList(s, null) : new StmtList(null, null);
+                   :}
+                 | statement_list:sl var_declaration:v  // ← ADD THIS BACK
+                   {:
+                      parser.report_error("Variable declaration not allowed here", null);
+                      RESULT = sl;  // Ignore the declaration, keep existing statements
+                   :}
+                   | /* empty */
+                   {: RESULT = new StmtList(null, null); :}
+                 | error RBRACE
+                   {:
+                      parser.report_error("Invalid statement block", null);
+                      RESULT = new StmtList(null, null);
+                   :}
+                 ;
+
+//error recovery addded
+//error recovery addded
+selection_stmt ::= IF:ifToken LPAREN exp:e RPAREN stmt:s
+                    {: RESULT = new IfExp(ifTokenleft, ifTokenright, e, s, null); :}
+                 | IF:ifToken LPAREN exp:e RPAREN stmt:s ELSE stmt:s2
+                    {: RESULT = new IfExp(ifTokenleft, ifTokenright, e, s, s2); :}
+                  //MISSING CLOSING PARENTHESIS with compound statement
+                  | IF:ifToken LPAREN exp:e error LBRACE statement_list:sl RBRACE
+                    {: 
+                       parser.report_error("Missing ')' after if condition", null);
+                       Stmt compoundStmt = new CompoundStmt(null, sl);
+                       RESULT = new IfExp(ifTokenleft, ifTokenright, e, compoundStmt, null);
+                    :}
+                  //Also handle if there's no closing parenthesis and no brace
+                  | IF:ifToken LPAREN exp:e error
+                    {: 
+                       parser.report_error("Missing ')' and statement after if", null);
+                       RESULT = new IfExp(ifTokenleft, ifTokenright, e, null, null);
+                    :}
+                 ;
+
+//error recovery added
+iteration_stmt ::= WHILE:w LPAREN exp:e RPAREN stmt:s
+                    {: RESULT = new WhileExp(wleft, wright, e, s); :}
+                  //Bad condition 
+                  | WHILE:w LPAREN error RPAREN stmt:s
+                    {: 
+                       parser.report_error("Invalid while condition", null);
+                       RESULT = new WhileExp(wleft, wright, null, s);
+                    :}
+                  //Missing parenthesis
+                  | WHILE:w LPAREN exp:e error stmt:s
+                    {: 
+                       parser.report_error("Missing ')' after while condition", null);
+                       RESULT = new WhileExp(wleft, wright, e, s);
+                    :}
+                  //Missing body
+                  | WHILE:w LPAREN exp:e RPAREN error
+                    {: 
+                       parser.report_error("Missing while body", null);
+                       RESULT = new WhileExp(wleft, wright, e, null);
+                    :}
+                 ;
+
+return_stmt ::= RETURN:r exp:e SEMI
+                 {: RESULT = new ReturnExp(rleft, rright, e); :}
+               | RETURN:r SEMI
+                 {: RESULT = new ReturnExp(rleft, rright, null); :}
+               //Missing semicolon
+               | RETURN:r exp:e error
+                 {: 
+                    parser.report_error("Missing semicolon after return", null);
+                    RESULT = new ReturnExp(rleft, rright, e);
+                 :}
+               //Invalid expr
+               | RETURN:r error SEMI
+                 {: 
+                    parser.report_error("Invalid return expression", null);
+                    RESULT = new ReturnExp(rleft, rright, null);
+                 :}
+               ;
+
+exp ::= var:v ASSIGN exp:e
+                 {: RESULT = new AssignExp(vleft, vright, v, e); :}
+               | obool_exp:obe
+                 {: RESULT = obe; :}
+               ;
+
+var ::= ID:i
+                {: RESULT = new VarExp(ileft, iright, i); :}
+               | ID:i LBRACK exp:e RBRACK
+                {: RESULT = new VarExp(ileft, iright, i, e); :}
+               ;
+
+obool_exp ::= obool_exp:obe OR:or abool_exp:abe
+                 {: RESULT = new OpExp(orleft, orright, obe, OpExp.OR, abe); :}
+               | abool_exp:abe
+                 {: RESULT = abe; :}
+               ;
+
+abool_exp ::= abool_exp:abe AND:and ubool_exp:ube
+                 {: RESULT = new OpExp(andleft, andright, abe, OpExp.AND, ube); :}
+               | ubool_exp:ube
+                 {: RESULT = ube; :}
+               ;
+
+ubool_exp ::= NOT:not ubool_exp:ube
+                 {: RESULT = new OpExp(notleft, notright, OpExp.NOT, ube); :}
+               | simple_exp:se
+                 {: RESULT = se; :}
+               ;
+
+simple_exp ::= additive_exp:ae LT:lt additive_exp:ae2
+                 {: RESULT = new OpExp(ltleft, ltright, ae, OpExp.LT, ae2); :}
+               | additive_exp:ae GT:gt additive_exp:ae2
+                 {: RESULT = new OpExp(gtleft, gtright, ae, OpExp.GT, ae2); :}
+               | additive_exp:ae LTEQ:le additive_exp:ae2
+                 {: RESULT = new OpExp(leleft, leright, ae, OpExp.LE, ae2); :}
+               | additive_exp:ae GTEQ:ge additive_exp:ae2
+                 {: RESULT = new OpExp(geleft, geright, ae, OpExp.GE, ae2); :}
+               | additive_exp:ae EQEQ:eq additive_exp:ae2
+                 {: RESULT = new OpExp(eqleft, eqright, ae, OpExp.EQ, ae2); :}
+               | additive_exp:ae NOTEQ:ne additive_exp:ae2
+                 {: RESULT = new OpExp(neleft, neright, ae, OpExp.NE, ae2); :}
+               | additive_exp:ae
+                 {: RESULT = ae; :}
+               ;
+ 
+
+additive_exp ::= additive_exp:ae PLUS:plus term:t
+                 {: RESULT = new OpExp(plusleft, plusright, ae, OpExp.PLUS, t); :}
+               | additive_exp:ae MINUS:minus term:t
+                 {: RESULT = new OpExp(minusleft, minusright, ae, OpExp.MINUS, t); :}
+               | term:t
+                 {: RESULT = t; :}
+               ;
+
+term ::= term:t TIMES:times signed_factor:sf
+                 {: RESULT = new OpExp(timesleft, timesright, t, OpExp.TIMES, sf); :}
+               | term:t OVER:over signed_factor:sf
+                 {: RESULT = new OpExp(overleft, overright, t, OpExp.OVER, sf); :}
+               | signed_factor:sf
+                 {: RESULT = sf; :}
+               ;
+
+signed_factor ::= MINUS:minus signed_factor:sf
+                 {: RESULT = new OpExp(minusleft, minusright, OpExp.UMINUS, sf); :}
+               | factor:f
+                 {: RESULT = f; :}
+               ;
+
+factor ::= LPAREN exp:e RPAREN
+             {: RESULT = e; :}
+          | var:v
+             {: RESULT = v; :}
+          | call:c
+             {: RESULT = c; :}
+          | NUM:n
+             {: RESULT = new IntExp(nleft, nright, n); :}
+          | TRUE:t
+             {: RESULT = new BoolExp(tleft, tright, true); :}
+          | FALSE:f
+             {: RESULT = new BoolExp(fleft, fright, false); :}
+          ;
+
+
+args ::= arg_list:al
+           {: RESULT = al; :}
+          |
+            {: RESULT = null; :}
+         ;
+
+//error recovery added
+call ::= ID:i LPAREN args:a RPAREN
+          {: RESULT = new CallExp(ileft, iright, i, a); :}
+        
+        | ID:i LPAREN args:a error
+          {: 
+             parser.report_error("Missing ')' in call to " + i, null);
+             RESULT = new CallExp(ileft, iright, i, a);
+          :}
+        
+        | ID:i LPAREN error RPAREN
+          {: 
+            //Special handling for predefined functions
+            if (i.equals("input") || i.equals("output")) {
+                parser.report_error("Function " + i + " should not have arguments", null);
+             //RESULT = new CallExp(ileft, iright, i, null);
+            } else {
+                parser.report_error("Invalid arguments in call to " + i, null);
+              //RESULT = new CallExp(ileft, iright, i, null);
+            }
+             RESULT = new CallExp(ileft, iright, i, null);
+          :}
+        ;
+
+arg_list ::= arg_list:al COMMA exp:e
+               {:
+                  ArgList t = al;
+                  while (t.tail != null)
+                      t = t.tail;
+                  t.tail = new ArgList(e, null);
+                  RESULT = al;
+               :}
+            | exp:e
+               {: RESULT = new ArgList(e, null); :}
+            ;
+/*
+stmt_seq ::= stmt_seq:s1 stmt:s2 
+                 {:
+                    StmtList t;
+                    if (s1 == null) {
+                        // First statement in the sequence
+                        t = new StmtList(s2, null);
+                    } else {
+                        // Appending to existing sequence
+                        t = s1;
+                        while(t.tail != null)
+                            t = t.tail;
+                        t.tail = new StmtList(s2, null);
+                        t = s1;  // Keep the head of the list
+                    }
+                    RESULT = t;
+                 :}
+               | stmt:s
+                 {: RESULT = new StmtList(s, null); :}
+               | error:e stmt:s
+                  {:
+                    parser.report_error("Invalid statement", e);
+                    RESULT = new StmtList(s, null);
+                  :}
+               ;
+*/
